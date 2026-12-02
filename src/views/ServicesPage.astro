@@ -1,0 +1,109 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { type Lang, SITE, absolute, route, whatsappLink } from '../i18n';
+import { services } from '../i18n/content/services';
+
+export interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = services[lang];
+const wa = whatsappLink(lang);
+const pageUrl = absolute(route('services', lang));
+
+const serviceSchemas = c.items.map((s) => ({
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  '@id': `${pageUrl}#${s.slug}`,
+  name: s.title,
+  description: s.lead,
+  serviceType: s.title,
+  inLanguage: lang === 'pt' ? 'pt-BR' : 'en',
+  provider: { '@id': `${SITE}/#organization` },
+  areaServed: [
+    { '@type': 'City', name: 'Fortaleza' },
+    { '@type': 'Country', name: 'Brasil' },
+  ],
+  hasOfferCatalog: {
+    '@type': 'OfferCatalog',
+    name: `${c.catalogPrefix} — ${s.title}`,
+    itemListElement: s.entrega.map((e) => ({
+      '@type': 'Offer',
+      itemOffered: { '@type': 'Service', name: e },
+    })),
+  },
+}));
+
+const listSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: c.listName,
+  itemListElement: c.items.map((s, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: s.title,
+    url: `${pageUrl}#${s.slug}`,
+  })),
+};
+---
+
+<Layout
+  title={c.title}
+  description={c.description}
+  lang={lang}
+  page="services"
+  schemas={[...serviceSchemas, listSchema]}
+  breadcrumb={[{ name: c.crumbHome, path: route('home', lang) }, { name: c.crumb, path: route('services', lang) }]}
+>
+  <section class="mx-auto max-w-6xl px-5 py-16 md:py-24">
+    <p class="label"><span class="label-num">02</span> {c.label}</p>
+    <h1 class="mt-6 max-w-3xl text-4xl font-bold leading-tight tracking-tight text-ink md:text-5xl">
+      {c.h1}
+    </h1>
+    <p class="mt-5 max-w-2xl text-lg leading-relaxed text-ink-2">
+      {c.lead}
+    </p>
+
+    <div class="mt-14 space-y-6">
+      {c.items.map((s) => (
+        <article id={s.slug} class="panel">
+          <div class="panel-in grid gap-8 p-7 md:grid-cols-[1fr_1.15fr] md:p-10">
+            <div>
+              <span class="font-mono text-xs tracking-[.18em] text-ink-3">{s.code}</span>
+              <h2 class="mt-4 text-2xl font-semibold leading-snug text-ink md:text-3xl">{s.title}</h2>
+              <p class="mt-4 text-base leading-relaxed text-ink-2">{s.lead}</p>
+              <div class="mt-6 rule"><i></i><i></i><i></i></div>
+              <p class="mt-5 font-mono text-xs leading-relaxed tracking-[.1em] text-ink-3">{s.stack}</p>
+              <a href={route('contact', lang)} class="btn btn-primary mt-7 !py-3 !text-sm">{c.quote}</a>
+            </div>
+
+            <div class="border-t border-edge pt-7 md:border-l md:border-t-0 md:pl-9 md:pt-0">
+              <p class="font-mono text-xs uppercase tracking-[.2em] text-accent">{c.included}</p>
+              <ul class="mt-5 space-y-3 text-sm text-ink-2">
+                {s.entrega.map((e) => (
+                  <li class="flex gap-3">
+                    <span class="mt-[.45rem] h-px w-3 shrink-0 bg-primary"></span>
+                    <span>{e}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <div class="panel panel-hot mt-14">
+      <div class="panel-in flex flex-col items-start gap-6 p-8 md:flex-row md:items-center md:justify-between md:p-10">
+        <div>
+          <h2 class="text-2xl font-semibold text-ink">{c.ctaTitle}</h2>
+          <p class="mt-2 text-base text-ink-2">{c.ctaLead}</p>
+        </div>
+        <div class="flex flex-col gap-3 sm:flex-row">
+          <a href={route('contact', lang)} class="btn btn-primary">{c.quote}</a>
+          <a href={wa} target="_blank" rel="noopener noreferrer" class="btn btn-ghost" data-evt="whatsapp-servicos">
+            <span>WhatsApp</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>

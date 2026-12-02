@@ -1,0 +1,205 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { type Lang, absolute, route, whatsappLink, SITE } from '../i18n';
+import { contact } from '../i18n/content/contact';
+
+export interface Props { lang: Lang }
+const { lang } = Astro.props;
+const c = contact[lang];
+const f = c.f;
+const wa = whatsappLink(lang);
+
+// Access key do Web3Forms. É pública por design — fica visível no HTML de
+// qualquer site que use o serviço, então não é segredo e não precisa de .env.
+// Deixar o valor aqui evita o formulário quebrar em produção por variável de
+// ambiente esquecida. Para trocar sem mexer no código, defina
+// PUBLIC_WEB3FORMS_KEY no .env que ela tem prioridade.
+const accessKey = import.meta.env.PUBLIC_WEB3FORMS_KEY ?? 'f8666e95-c3bc-4ec9-9368-eb1b51d5da16';
+
+const contactSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ContactPage',
+  '@id': `${absolute(route('contact', lang))}#page`,
+  name: c.schemaName,
+  description: c.schemaDescription,
+  inLanguage: lang === 'pt' ? 'pt-BR' : 'en',
+  mainEntity: { '@id': `${SITE}/#organization` },
+};
+---
+
+<Layout
+  title={c.title}
+  description={c.description}
+  lang={lang}
+  page="contact"
+  schemas={[contactSchema]}
+  breadcrumb={[{ name: c.crumbHome, path: route('home', lang) }, { name: c.crumb, path: route('contact', lang) }]}
+>
+  <section class="mx-auto max-w-6xl px-5 py-16 md:py-24">
+    <p class="label"><span class="label-num">04</span> {c.label}</p>
+    <h1 class="mt-6 max-w-3xl text-4xl font-bold leading-tight tracking-tight text-ink md:text-5xl">
+      {c.h1}
+    </h1>
+    <p class="mt-5 max-w-2xl text-lg leading-relaxed text-ink-2">
+      {c.lead}
+    </p>
+
+    <div class="mt-14 grid gap-8 lg:grid-cols-[1.35fr_1fr] lg:items-start">
+      <!-- ============ FORMULÁRIO ============ -->
+      <div class="panel">
+        <div class="panel-in p-7 md:p-9">
+          <form id="lead-form" class="space-y-5" novalidate
+                data-msg-ok={f.ok} data-msg-error={f.error} data-msg-network={f.network}
+                data-msg-sending={f.sending} data-msg-submit={f.submit}>
+            <input type="hidden" name="access_key" value={accessKey} />
+            <input type="hidden" name="subject" value={c.subject} />
+            <input type="hidden" name="idioma" value={lang === 'pt' ? 'Português' : 'Inglês'} />
+            <input type="hidden" name="from_name" value="Site Mezon" />
+            <!-- honeypot anti-spam: humano nunca preenche -->
+            <input type="checkbox" name="botcheck" class="hidden" style="display:none" tabindex="-1" autocomplete="off" />
+
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label class="field-label" for="nome">{f.name}</label>
+                <input class="field" id="nome" name="nome" type="text" required autocomplete="name" placeholder={f.namePh} />
+              </div>
+              <div>
+                <label class="field-label" for="empresa">{f.company}</label>
+                <input class="field" id="empresa" name="empresa" type="text" autocomplete="organization" placeholder={f.companyPh} />
+              </div>
+            </div>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+              <div>
+                <label class="field-label" for="email">{f.email}</label>
+                <input class="field" id="email" name="email" type="email" required autocomplete="email" placeholder={f.emailPh} />
+              </div>
+              <div>
+                <label class="field-label" for="telefone">{f.phone}</label>
+                <input class="field" id="telefone" name="telefone" type="tel" required autocomplete="tel" placeholder={f.phonePh} />
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="tipo">{f.type}</label>
+              <select class="field" id="tipo" name="tipo" required>
+                <option value="">{f.select}</option>
+                {c.projectTypes.map((t) => <option value={t}>{t}</option>)}
+              </select>
+            </div>
+
+            <div>
+              <label class="field-label" for="mensagem">{f.message}</label>
+              <textarea class="field" id="mensagem" name="mensagem" rows="5" required
+                placeholder={f.messagePh}></textarea>
+            </div>
+
+            <label class="flex items-start gap-3 text-sm text-ink-2">
+              <input type="checkbox" name="consentimento" required
+                     class="mt-1 h-4 w-4 shrink-0 accent-[#00baff]" />
+              <span>
+                {f.consentA} <a href={route('privacy', lang)} class="text-accent underline underline-offset-2">{f.consentLink}</a>.
+              </span>
+            </label>
+
+            <button type="submit" id="lead-submit" class="btn btn-primary w-full">
+              <span id="lead-submit-text">{f.submit}</span>
+            </button>
+
+            <p id="lead-msg" role="status" aria-live="polite" class="hidden border p-4 text-sm"></p>
+
+            <p class="font-mono text-[.7rem] leading-relaxed tracking-[.1em] text-ink-3">
+              {f.privacyNote}
+            </p>
+          </form>
+        </div>
+      </div>
+
+      <!-- ============ CANAIS DIRETOS ============ -->
+      <div class="space-y-6">
+        <div class="panel panel-hot">
+          <div class="panel-in p-7">
+            <p class="font-mono text-xs uppercase tracking-[.2em] text-accent">{c.fastLabel}</p>
+            <p class="mt-4 text-lg font-semibold text-ink">{c.fastTitle}</p>
+            <p class="mt-2 text-sm leading-relaxed text-ink-2">
+              {c.fastLead}
+            </p>
+            <a href={wa} target="_blank" rel="noopener noreferrer"
+               class="btn btn-primary mt-6 w-full" data-evt="whatsapp-contato">
+              {c.fastCta}
+            </a>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-in p-7">
+            <p class="font-mono text-xs uppercase tracking-[.2em] text-ink-3">{c.channels}</p>
+            <dl class="mt-5 divide-y divide-edge text-sm">
+              {c.rows.map((r) => (
+                <div class="flex items-baseline justify-between gap-4 py-3">
+                  <dt class="font-mono text-xs tracking-[.14em] text-ice">{r.k}</dt>
+                  <dd class="break-all text-right text-ink">{r.v}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const form = document.getElementById('lead-form') as HTMLFormElement | null;
+  const msg = document.getElementById('lead-msg') as HTMLParagraphElement | null;
+  const btn = document.getElementById('lead-submit') as HTMLButtonElement | null;
+  const btnText = document.getElementById('lead-submit-text');
+  const t = (k: string) => form?.dataset[k] ?? '';
+
+  function show(kind: 'ok' | 'erro', text: string) {
+    if (!msg) return;
+    msg.textContent = text;
+    msg.classList.remove('hidden');
+    msg.style.borderColor = kind === 'ok' ? '#46d39a' : '#ff5f56';
+    msg.style.color = kind === 'ok' ? '#46d39a' : '#ff5f56';
+  }
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.checkValidity()) { form.reportValidity(); return; }
+
+    const data = new FormData(form);
+    if (data.get('botcheck')) return; // bot
+
+    btn && (btn.disabled = true);
+    btnText && (btnText.textContent = t('msgSending'));
+    msg?.classList.add('hidden');
+
+    try {
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: data,
+      });
+      const out = await res.json();
+
+      if (res.ok && out.success) {
+        form.reset();
+        show('ok', t('msgOk'));
+        // generate_lead é o evento recomendado do GA4 para captação
+        (window as any).gtag?.('event', 'generate_lead', {
+          tipo_projeto: String(data.get('tipo') ?? ''),
+          origem: 'formulario_contato',
+          idioma: document.documentElement.lang,
+        });
+      } else {
+        show('erro', t('msgError'));
+      }
+    } catch {
+      show('erro', t('msgNetwork'));
+    } finally {
+      btn && (btn.disabled = false);
+      btnText && (btnText.textContent = t('msgSubmit'));
+    }
+  });
+</script>

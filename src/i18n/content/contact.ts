@@ -1,0 +1,106 @@
+import type { Lang } from '../index';
+import { PHONE_DISPLAY, PHONE_INTL } from '../index';
+
+export const contact = {
+  pt: {
+    title: 'Contato — Solicite um orçamento | Mezon',
+    description:
+      'Fale com a Mezon sobre desenvolvimento de sistemas sob medida, sites, chatbots com IA e integrações. Resposta em até 24h úteis. Fortaleza-CE e atendimento remoto para todo o Brasil.',
+    schemaName: 'Contato — Mezon',
+    schemaDescription:
+      'Solicite um orçamento para desenvolvimento de sistemas sob medida, sites, chatbots com IA e integrações.',
+    crumbHome: 'Início',
+    crumb: 'Contato',
+    label: 'Contato',
+    h1: 'Conte o problema. Devolvemos um plano, não um catálogo.',
+    lead:
+      'Descreva sua operação e o que está travando hoje. Respondemos em até 24h úteis com um diagnóstico inicial e os próximos passos — sem compromisso.',
+    subject: 'Novo lead pelo site da Mezon',
+    projectTypes: [
+      'Sistema sob medida (ERP, portal, gestão)',
+      'Chatbot / atendimento com IA',
+      'Site institucional',
+      'Integração entre sistemas / APIs',
+      'Evolução de sistema existente',
+      'Ainda não sei — preciso de orientação',
+    ],
+    f: {
+      name: 'Nome *', namePh: 'Seu nome',
+      company: 'Empresa', companyPh: 'Nome da empresa',
+      email: 'E-mail *', emailPh: 'voce@empresa.com.br',
+      phone: 'WhatsApp *', phonePh: '(85) 90000-0000',
+      type: 'O que você precisa *', select: 'Selecione…',
+      message: 'Descreva o projeto *', messagePh: 'Como funciona sua operação hoje e o que está travando?',
+      consentA: 'Autorizo a Mezon a usar meus dados para responder este contato, conforme a',
+      consentLink: 'Política de Privacidade',
+      submit: 'Enviar solicitação',
+      sending: 'Enviando…',
+      privacyNote: 'SEUS DADOS NÃO SÃO COMPARTILHADOS COM TERCEIROS.',
+      ok: 'Recebido. Respondemos em até 24h úteis no e-mail e no WhatsApp informados.',
+      error: `Não foi possível enviar agora. Chame no WhatsApp ${PHONE_DISPLAY} que respondemos direto.`,
+      network: `Falha de conexão. Chame no WhatsApp ${PHONE_DISPLAY} que respondemos direto.`,
+    },
+    fastLabel: 'Resposta imediata',
+    fastTitle: 'Prefere falar agora?',
+    fastLead: 'Chame no WhatsApp. Normalmente respondemos em minutos durante o horário comercial.',
+    fastCta: 'Abrir conversa',
+    channels: 'Canais',
+    rows: [
+      { k: 'TELEFONE',    v: PHONE_DISPLAY },
+      { k: 'E-MAIL',      v: 'mezon.servicos@gmail.com' },
+      { k: 'BASE',        v: 'Fortaleza — CE' },
+      { k: 'ATENDIMENTO', v: 'Remoto — todo o Brasil' },
+    ],
+  },
+
+  en: {
+    title: 'Contact — Request a quote | Mezon',
+    description:
+      'Talk to Mezon about custom software, websites, AI chatbots and integrations. Reply within 1 business day. Based in Fortaleza, Brazil, working remotely.',
+    schemaName: 'Contact — Mezon',
+    schemaDescription:
+      'Request a quote for custom software development, websites, AI chatbots and integrations.',
+    crumbHome: 'Home',
+    crumb: 'Contact',
+    label: 'Contact',
+    h1: 'Tell us the problem. We send back a plan, not a catalog.',
+    lead:
+      "Describe your operation and what's holding it back. We reply within 1 business day with an initial assessment and next steps — no commitment.",
+    subject: 'New lead from the Mezon website (EN)',
+    projectTypes: [
+      'Custom software (ERP, portal, management)',
+      'AI chatbot / customer service',
+      'Business website',
+      'Systems integration / APIs',
+      'Improving an existing system',
+      "Not sure yet — I need guidance",
+    ],
+    f: {
+      name: 'Name *', namePh: 'Your name',
+      company: 'Company', companyPh: 'Company name',
+      email: 'Email *', emailPh: 'you@company.com',
+      phone: 'WhatsApp / phone *', phonePh: '+1 555 000 0000',
+      type: 'What do you need? *', select: 'Select…',
+      message: 'Describe the project *', messagePh: "How does your operation work today and what's holding it back?",
+      consentA: 'I allow Mezon to use my data to reply to this request, as described in the',
+      consentLink: 'Privacy Policy',
+      submit: 'Send request',
+      sending: 'Sending…',
+      privacyNote: 'YOUR DATA IS NEVER SHARED WITH THIRD PARTIES.',
+      ok: 'Received. We will reply within 1 business day by email and WhatsApp.',
+      error: `We couldn't send it right now. Message us on WhatsApp at ${PHONE_INTL} and we'll reply directly.`,
+      network: `Connection failed. Message us on WhatsApp at ${PHONE_INTL} and we'll reply directly.`,
+    },
+    fastLabel: 'Instant reply',
+    fastTitle: 'Rather talk now?',
+    fastLead: 'Message us on WhatsApp. We usually reply within minutes during business hours (Brasília time, UTC−3).',
+    fastCta: 'Start a chat',
+    channels: 'Channels',
+    rows: [
+      { k: 'PHONE', v: PHONE_INTL },
+      { k: 'EMAIL', v: 'mezon.servicos@gmail.com' },
+      { k: 'BASE',  v: 'Fortaleza, Brazil' },
+      { k: 'WORK',  v: 'Remote — worldwide' },
+    ],
+  },
+} satisfies Record<Lang, unknown>;

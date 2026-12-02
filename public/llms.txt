@@ -9,7 +9,7 @@
 - **Sistemas web sob medida**: aplicações construídas sobre o processo real da
   empresa — ERPs, portais e sistemas de gestão, com múltiplos perfis de acesso,
   painéis de indicadores e integração com ERPs, CRMs e sistemas financeiros.
-- **Automação e atendimento com IA**: assistentes no WhatsApp que respondem a
+- **Chatbot e atendimento com IA no WhatsApp**: assistentes no WhatsApp que respondem a
   partir dos documentos e regras do próprio cliente (RAG), agentes que executam
   tarefas dentro do sistema e repasse para atendente humano quando necessário.
 - **Integrações e sistemas legados**: APIs REST, webhooks, sincronização entre
@@ -46,3 +46,15 @@ pertence ao cliente, conforme contrato.
 - [Contato](https://mezon.com.br/contato): formulário de orçamento
 - [Privacidade](https://mezon.com.br/privacidade)
 - [Termos](https://mezon.com.br/termos)
+
+## English
+
+Mezon is a software development company based in Fortaleza, Brazil. It builds
+custom web software, AI chatbots and WhatsApp customer-service automation,
+business websites and systems integrations, working remotely.
+
+- [Home](https://mezon.com.br/en): overview, services and FAQ
+- [Services](https://mezon.com.br/en/services): the four service lines in detail
+- [Contact](https://mezon.com.br/en/contact): quote request form
+- [Privacy](https://mezon.com.br/en/privacy)
+- [Terms](https://mezon.com.br/en/terms)

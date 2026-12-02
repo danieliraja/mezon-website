@@ -1,11 +1,11 @@
 ---
-export interface Props { items: { q: string; a: string }[]; }
-const { items } = Astro.props;
+export interface Props { items: { q: string; a: string }[]; label: string; title: string; }
+const { items, label, title } = Astro.props;
 ---
 <section id="faq" class="mx-auto max-w-6xl px-5 py-20 md:py-28">
-  <p class="label"><span class="label-num">06</span> Perguntas frequentes</p>
+  <p class="label"><span class="label-num">06</span> {label}</p>
   <h2 class="mt-6 max-w-3xl text-3xl font-bold leading-tight tracking-tight text-ink md:text-4xl">
-    O que perguntam antes de fechar
+    {title}
   </h2>
 
   <div class="mt-12 grid gap-px bg-edge md:grid-cols-2">

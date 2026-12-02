@@ -1,11 +1,16 @@
 ---
 import '../styles/global.css';
+import {
+  type Lang, type PageKey, LANGS, DEFAULT_LANG, HTML_LANG, OG_LOCALE, UI,
+  SITE, absolute, route, whatsappLink, EMAIL,
+} from '../i18n';
 
 export interface Props {
   title: string;
   description: string;
-  /** caminho da página, ex.: "/servicos" — usado no canonical e OG */
-  path?: string;
+  lang?: Lang;
+  /** página lógica (ROUTES) — define canonical, hreflang e o seletor de idioma */
+  page?: PageKey;
   noindex?: boolean;
   /** blocos JSON-LD adicionais desta página */
   schemas?: Record<string, unknown>[];
@@ -16,31 +21,40 @@ export interface Props {
 const {
   title,
   description,
-  path = Astro.url.pathname,
+  lang = DEFAULT_LANG,
+  page,
   noindex = false,
   schemas = [],
   breadcrumb = [],
 } = Astro.props;
 
-const site = Astro.site?.toString().replace(/\/$/, '') ?? '';
+const t = UI[lang];
+const otherLang: Lang = lang === 'pt' ? 'en' : 'pt';
+const site = SITE;
 
 // GA4. O ID de métricas é público (aparece no HTML), então fica no código —
 // mesma lógica da access key do formulário: evita quebrar a medição por
 // variável de ambiente esquecida no servidor. Defina PUBLIC_GA_ID no .env
 // para sobrescrever (ex.: propriedade separada de homologação).
 const gaId = import.meta.env.PUBLIC_GA_ID ?? 'G-BPF4GY3868';
-const canonical = `${site}${path === '/' ? '' : path}`;
+const path = page ? route(page, lang) : Astro.url.pathname;
+const canonical = absolute(path);
 const ogImage = `${site}/og-mezon.png`;
 
-const whatsappLink =
-  'https://wa.me/558591622619?text=' +
-  encodeURIComponent('Olá Mezon, gostaria de um orçamento para desenvolvimento de sistemas.');
+/** versões da mesma página em cada idioma (hreflang) */
+const alternates = page
+  ? LANGS.map((l) => ({ lang: l, href: absolute(route(page, l)) }))
+  : [];
+const switchHref = page ? route(page, otherLang) : route('home', otherLang);
+
+const wa = whatsappLink(lang);
+const home = route('home', lang);
 
 const navigation = [
-  { href: '/#servicos', label: 'Serviços' },
-  { href: '/#processo', label: 'Processo' },
-  { href: '/#clientes', label: 'Clientes' },
-  { href: '/contato',   label: 'Contato' },
+  { href: `${home}#servicos`, label: t.nav.services },
+  { href: `${home}#processo`, label: t.nav.process },
+  { href: `${home}#clientes`, label: t.nav.clients },
+  { href: route('contact', lang), label: t.nav.contact },
 ];
 
 const orgSchema = {
@@ -52,10 +66,12 @@ const orgSchema = {
   url: site,
   logo: `${site}/og-mezon.png`,
   image: `${site}/og-mezon.png`,
-  email: 'mezon.servicos@gmail.com',
+  email: EMAIL,
   telephone: '+55-85-99162-2619',
   description:
-    'Desenvolvimento de sistemas web sob medida, automação de atendimento com inteligência artificial e integração entre sistemas.',
+    lang === 'pt'
+      ? 'Desenvolvimento de sistemas web sob medida, criação de sites, chatbots e automação de atendimento com inteligência artificial e integração entre sistemas.'
+      : 'Custom web software development, websites, AI chatbots and customer-service automation, and systems integration.',
   priceRange: '$$',
   address: {
     '@type': 'PostalAddress',
@@ -70,17 +86,19 @@ const orgSchema = {
   ],
   knowsAbout: [
     'Desenvolvimento de sistemas web',
+    'Criação de sites',
     'Automação de atendimento com inteligência artificial',
     'Integração de sistemas e APIs',
     'ERP sob medida',
     'Chatbot com IA para WhatsApp',
+    'Custom software development',
+    'AI chatbots',
   ],
   contactPoint: {
     '@type': 'ContactPoint',
     telephone: '+55-85-99162-2619',
     contactType: 'sales',
-    availableLanguage: ['Portuguese'],
-    areaServed: 'BR',
+    availableLanguage: ['Portuguese', 'English'],
   },
 };
 
@@ -90,7 +108,7 @@ const siteSchema = {
   '@id': `${site}/#website`,
   url: site,
   name: 'Mezon',
-  inLanguage: 'pt-BR',
+  inLanguage: ['pt-BR', 'en'],
   publisher: { '@id': `${site}/#organization` },
 };
 
@@ -103,16 +121,15 @@ const breadcrumbSchema =
           '@type': 'ListItem',
           position: i + 1,
           name: b.name,
-          item: `${site}${b.path === '/' ? '' : b.path}`,
+          item: absolute(b.path),
         })),
       }
     : null;
 
 const allSchemas = [orgSchema, siteSchema, breadcrumbSchema, ...schemas].filter(Boolean);
 ---
-
 <!doctype html>
-<html lang="pt-BR">
+<html lang={HTML_LANG[lang]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -122,10 +139,43 @@ const allSchemas = [orgSchema, siteSchema, breadcrumbSchema, ...schemas].filter(
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
+    {!noindex && alternates.map((a) => (
+      <link rel="alternate" hreflang={HTML_LANG[a.lang]} href={a.href} data-lang={a.lang} />
+    ))}
+    {!noindex && alternates.length > 0 && (
+      <link rel="alternate" hreflang="x-default" href={alternates.find((a) => a.lang === DEFAULT_LANG)!.href} />
+    )}
+
+    {/*
+      Detecção de idioma. Roda antes de pintar a página para não piscar.
+      - Escolha manual (seletor) fica em localStorage e sempre vence.
+      - Sem escolha: navegador em português -> pt; qualquer outro idioma -> en.
+      - Robôs (Googlebot etc.) nunca são redirecionados: cada versão precisa
+        ser rastreada e indexada no próprio endereço, ligada pelo hreflang.
+    */}
+    {!noindex && alternates.length > 0 && (
+      <script is:inline>
+        (function () {
+          try {
+            if (/bot|crawl|spider|slurp|lighthouse|headless|preview|inspect/i.test(navigator.userAgent)) return;
+            var cur = document.documentElement.lang.slice(0, 2).toLowerCase();
+            var saved = localStorage.getItem('mezon-lang');
+            var nav = ((navigator.languages && navigator.languages[0]) || navigator.language || 'pt').toLowerCase();
+            var want = saved === 'pt' || saved === 'en' ? saved : nav.indexOf('pt') === 0 ? 'pt' : 'en';
+            if (want === cur) return;
+            var alt = document.querySelector('link[rel="alternate"][data-lang="' + want + '"]');
+            if (!alt) return;
+            var target = new URL(alt.getAttribute('href'), location.href);
+            location.replace(target.pathname + location.search + location.hash);
+          } catch (e) {}
+        })();
+      </script>
+    )}
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Mezon" />
-    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:locale" content={OG_LOCALE[lang]} />
+    <meta property="og:locale:alternate" content={OG_LOCALE[otherLang]} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -177,17 +227,17 @@ const allSchemas = [orgSchema, siteSchema, breadcrumbSchema, ...schemas].filter(
       href="#conteudo"
       class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-primary focus:px-4 focus:py-2 focus:text-base"
     >
-      Pular para o conteúdo
+      {t.skip}
     </a>
 
     <header class="sticky top-0 z-40 border-b border-edge bg-base/92 backdrop-blur-sm">
       <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
-        <a href="/" class="flex items-center gap-3" aria-label="Mezon — página inicial">
+        <a href={home} class="flex items-center gap-3" aria-label={t.homeAria}>
           <svg viewBox="0 0 120 120" class="h-8 w-8" fill="none" aria-hidden="true"><path d="M20 100V28l40 42" stroke="#00baff" stroke-width="15" stroke-linejoin="miter"/><path d="M60 70l40-42v72" stroke="currentColor" stroke-width="15" stroke-linejoin="miter"/><rect x="52" y="62" width="16" height="16" fill="#00baff"/></svg>
           <span class="font-mono text-sm tracking-[.28em] text-ink">MEZON</span>
         </a>
 
-        <nav class="hidden items-center gap-7 md:flex" aria-label="Menu principal">
+        <nav class="hidden items-center gap-7 md:flex" aria-label={t.menuAria}>
           {navigation.map((item) => (
             <a
               href={item.href}
@@ -198,13 +248,21 @@ const allSchemas = [orgSchema, siteSchema, breadcrumbSchema, ...schemas].filter(
           ))}
         </nav>
 
-        <a href={whatsappLink} target="_blank" rel="noopener noreferrer"
-           class="btn btn-primary hidden !px-5 !py-2.5 !text-sm md:inline-flex"
-           data-evt="whatsapp-header">
-          Falar agora
-        </a>
+        <div class="flex items-center gap-4">
+          <a href={switchHref} hreflang={HTML_LANG[otherLang]} lang={HTML_LANG[otherLang]}
+             data-lang-switch={otherLang} aria-label={t.switchAria}
+             class="font-mono text-xs uppercase tracking-[.18em] text-ink-2 transition-colors hover:text-accent">
+            {otherLang.toUpperCase()}
+          </a>
 
-        <a href="/contato" class="btn btn-primary !px-4 !py-2 !text-xs md:hidden">Contato</a>
+          <a href={wa} target="_blank" rel="noopener noreferrer"
+             class="btn btn-primary hidden !px-5 !py-2.5 !text-sm md:inline-flex"
+             data-evt="whatsapp-header">
+            {t.talkNow}
+          </a>
+
+          <a href={route('contact', lang)} class="btn btn-primary !px-4 !py-2 !text-xs md:hidden">{t.contact}</a>
+        </div>
       </div>
     </header>
 
@@ -220,62 +278,73 @@ const allSchemas = [orgSchema, siteSchema, breadcrumbSchema, ...schemas].filter(
               <svg viewBox="0 0 120 120" class="h-8 w-8" fill="none" aria-hidden="true"><path d="M20 100V28l40 42" stroke="#00baff" stroke-width="15" stroke-linejoin="miter"/><path d="M60 70l40-42v72" stroke="currentColor" stroke-width="15" stroke-linejoin="miter"/><rect x="52" y="62" width="16" height="16" fill="#00baff"/></svg>
               <div>
                 <span class="block font-mono text-sm leading-none tracking-[.28em] text-ink">MEZON</span>
-                <span class="mt-1.5 block font-mono text-[.62rem] uppercase leading-none tracking-[.22em] text-ink-3">Sistemas sob medida</span>
+                <span class="mt-1.5 block font-mono text-[.62rem] uppercase leading-none tracking-[.22em] text-ink-3">{t.descriptor}</span>
               </div>
             </div>
-            <p class="mt-5 font-mono text-xs uppercase tracking-[.16em] text-accent">A gente constrói junto</p>
+            <p class="mt-5 font-mono text-xs uppercase tracking-[.16em] text-accent">{t.tagline}</p>
             <p class="mt-4 max-w-sm text-sm leading-relaxed text-ink-2">
-              Desenvolvimento de sistemas sob medida e automação com inteligência artificial
-              para empresas que querem parar de operar no improviso.
+              {t.footerAbout}
             </p>
             <div class="mt-5 rule"><i></i><i></i><i></i></div>
           </div>
 
           <div>
-            <p class="font-mono text-xs uppercase tracking-[.2em] text-ink-3">Navegação</p>
+            <p class="font-mono text-xs uppercase tracking-[.2em] text-ink-3">{t.footerNav}</p>
             <ul class="mt-4 space-y-2.5 text-sm text-ink-2">
               {navigation.map((item) => (
                 <li><a href={item.href} class="transition-colors hover:text-accent">{item.label}</a></li>
               ))}
-              <li><a href="/privacidade" class="transition-colors hover:text-accent">Privacidade</a></li>
-              <li><a href="/termos" class="transition-colors hover:text-accent">Termos</a></li>
+              <li><a href={route('privacy', lang)} class="transition-colors hover:text-accent">{t.privacy}</a></li>
+              <li><a href={route('terms', lang)} class="transition-colors hover:text-accent">{t.terms}</a></li>
+              <li><a href={switchHref} hreflang={HTML_LANG[otherLang]} lang={HTML_LANG[otherLang]} data-lang-switch={otherLang}
+                     class="transition-colors hover:text-accent">{t.switchLabel}</a></li>
             </ul>
           </div>
 
           <div>
-            <p class="font-mono text-xs uppercase tracking-[.2em] text-ink-3">Contato</p>
+            <p class="font-mono text-xs uppercase tracking-[.2em] text-ink-3">{t.footerContact}</p>
             <ul class="mt-4 space-y-2.5 text-sm text-ink-2">
-              <li><a href={whatsappLink} target="_blank" rel="noopener noreferrer"
-                     class="transition-colors hover:text-accent" data-evt="whatsapp-footer">(85) 99162-2619</a></li>
-              <li><a href="mailto:mezon.servicos@gmail.com" class="transition-colors hover:text-accent">
-                mezon.servicos@gmail.com</a></li>
-              <li class="text-ink-3">Fortaleza — CE</li>
-              <li class="text-ink-3">Atendimento remoto para todo o Brasil</li>
+              <li><a href={wa} target="_blank" rel="noopener noreferrer"
+                     class="transition-colors hover:text-accent" data-evt="whatsapp-footer">{t.phone}</a></li>
+              <li><a href={`mailto:${EMAIL}`} class="transition-colors hover:text-accent">{EMAIL}</a></li>
+              <li class="text-ink-3">{t.city}</li>
+              <li class="text-ink-3">{t.remote}</li>
             </ul>
           </div>
         </div>
 
         <div class="mt-12 flex flex-col gap-3 border-t border-edge pt-6 font-mono text-xs text-ink-3 md:flex-row md:items-center md:justify-between">
-          <span>© {new Date().getFullYear()} MEZON — TODOS OS DIREITOS RESERVADOS</span>
-          <span class="tracking-[.18em]">FORTALEZA · CE · BRASIL</span>
+          <span>© {new Date().getFullYear()} MEZON — {t.rights}</span>
+          <span class="tracking-[.18em]">{t.country}</span>
         </div>
       </div>
     </footer>
 
+    {/* WhatsApp fixo: barra inteira no mobile, botão no canto no desktop.
+         No site antigo ele aparecia em todas as telas e era a principal
+         origem de contato — não esconder no desktop. */}
     <a
-      href={whatsappLink}
+      href={wa}
       target="_blank"
       rel="noopener noreferrer"
       data-evt="whatsapp-fixo"
-      class="btn btn-primary fixed bottom-4 left-4 right-4 z-40 md:hidden"
-      aria-label="Falar com a Mezon no WhatsApp"
+      class="btn btn-primary fixed bottom-4 left-4 right-4 z-40 md:left-auto md:right-6 md:bottom-6 md:!px-6 md:shadow-lg"
+      aria-label={t.waFloatAria}
     >
-      Falar no WhatsApp
+      {t.waFloat}
     </a>
     <script is:inline>
       // Rastreio de conversão: cada CTA já carrega data-evt.
       // Se o GA não estiver configurado, isto simplesmente não faz nada.
       document.addEventListener('click', function (e) {
+        // escolha manual de idioma: vale sobre a detecção automática
+        var sw = e.target instanceof Element ? e.target.closest('[data-lang-switch]') : null;
+        if (sw) {
+          try { localStorage.setItem('mezon-lang', sw.getAttribute('data-lang-switch')); } catch (err) {}
+          if (typeof window.gtag === 'function') window.gtag('event', 'language_switch', { to: sw.getAttribute('data-lang-switch') });
+          return;
+        }
+
         var el = e.target instanceof Element ? e.target.closest('[data-evt]') : null;
         if (!el || typeof window.gtag !== 'function') return;
 

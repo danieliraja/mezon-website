@@ -1,0 +1,23 @@
+---
+import Layout from '../layouts/Layout.astro';
+import LegalPage from '../components/LegalPage.astro';
+import { type Lang, route } from '../i18n';
+import { privacy, terms } from '../i18n/content/legal';
+
+export interface Props { lang: Lang; page: 'privacy' | 'terms' }
+const { lang, page } = Astro.props;
+const c = (page === 'privacy' ? privacy : terms)[lang];
+---
+<Layout
+  title={c.title}
+  description={c.description}
+  lang={lang}
+  page={page}
+  breadcrumb={[{ name: c.crumbHome, path: route('home', lang) }, { name: c.crumb, path: route(page, lang) }]}
+>
+  <LegalPage eyebrow={c.eyebrow} heading={c.heading} intro={c.intro} updated={c.updated} updatedLabel={c.updatedLabel}>
+    {c.sections.map((s) => (
+      <section><h2>{s.h}</h2><p set:html={s.p} /></section>
+    ))}
+  </LegalPage>
+</Layout>
